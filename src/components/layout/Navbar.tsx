@@ -1,19 +1,13 @@
 import { Link, NavLink, useNavigate } from "react-router-dom";
-import { signOut } from "firebase/auth";
-import { auth } from "../../services/firebase";
 import { useAuthStore } from "../../stores/authStore";
 
 const Navbar = () => {
   const { user, logout } = useAuthStore();
   const navigate = useNavigate();
 
-  const handleLogout = async () => {
-    try {
-      await signOut(auth);
-    } finally {
-      logout();
-      navigate("/");
-    }
+  const handleLogout = () => {
+    logout();
+    navigate("/");
   };
 
   return (

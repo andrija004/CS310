@@ -1,8 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
-import { useParams } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
 import { useEventsStore } from "../stores/eventsStore";
 import { useAuthStore } from "../stores/authStore";
-import { api } from "../services/firebase_api";
 
 type EventItem = {
   id?: string;
@@ -48,8 +47,9 @@ const getPosterUrl = (event: EventItem) => {
 
 const EventDetailsPage = () => {
   const { id } = useParams();
+  const navigate = useNavigate();
   const { user } = useAuthStore();
-  const { selectedEvent, fetchEventById, updateEvent, loading } = useEventsStore();
+  const { selectedEvent, fetchEventById, joinEvent, leaveEvent, deleteEvent, loading } = useEventsStore();
   const [joining, setJoining] = useState(false);
 
   useEffect(() => {
@@ -75,17 +75,7 @@ const EventDetailsPage = () => {
     if (!selectedEvent || !id || !user || isParticipant || seatsLeft <= 0) return;
     setJoining(true);
     try {
-      const updatedParticipants = [
-        ...participants,
-        {
-          uid: user.uid,
-          name: user.name,
-          email: user.email,
-          joinedAt: Date.now(),
-        },
-      ];
-      await updateEvent(id, { participants: updatedParticipants });
-      await fetchEventById(id);
+      await joinEvent(id);
     } catch (error: any) {
       alert(error?.message || "Greska pri prijavi na dogadjaj.");
     } finally {
@@ -97,9 +87,7 @@ const EventDetailsPage = () => {
     if (!selectedEvent || !id || !user || !isParticipant) return;
     setJoining(true);
     try {
-      const updatedParticipants = participants.filter((p) => p.uid !== user.uid);
-      await updateEvent(id, { participants: updatedParticipants });
-      await fetchEventById(id);
+      await leaveEvent(id);
     } catch (error: any) {
       alert(error?.message || "Greska pri odjavi sa dogadjaja.");
     } finally {
@@ -113,8 +101,8 @@ const EventDetailsPage = () => {
     const confirmed = window.confirm("Da li sigurno zelis da obrises ovu filmsku vece?");
     if (!confirmed) return;
 
-    await api.remove(`events/${id}`);
-    window.location.href = "/moje-veceri";
+    await deleteEvent(id);
+    navigate("/moje-veceri");
   };
 
   if (loading || !selectedEvent) return <p className="empty-state">Ucitavanje detalja...</p>;

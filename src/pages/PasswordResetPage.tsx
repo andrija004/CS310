@@ -1,6 +1,5 @@
 import { useState } from "react";
-import { sendPasswordResetEmail } from "firebase/auth";
-import { auth } from "../services/firebase";
+import { api } from "../services/api";
 
 const PasswordResetPage = () => {
   const [email, setEmail] = useState("");
@@ -15,8 +14,8 @@ const PasswordResetPage = () => {
     setLoading(true);
 
     try {
-      await sendPasswordResetEmail(auth, email);
-      setMessage("Poslat je email za reset sifre.");
+      await api.post("/auth/forgot-password", { email });
+      setMessage("Ako nalog postoji, link za reset sifre je generisan i ispisan u konzoli servera (razvojno okruzenje).");
     } catch {
       setError("Neuspesan zahtev za reset sifre.");
     } finally {

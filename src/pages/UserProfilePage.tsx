@@ -1,8 +1,7 @@
 import { useEffect, useState } from "react";
-import { updateProfile } from "firebase/auth";
-import { auth } from "../services/firebase";
-import { api } from "../services/firebase_api";
+import { api } from "../services/api";
 import { useAuthStore } from "../stores/authStore";
+import type { IUser } from "../types";
 
 const UserProfilePage = () => {
   const { user, setUser } = useAuthStore();
@@ -17,22 +16,11 @@ const UserProfilePage = () => {
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!user || !auth.currentUser) return;
+    if (!user) return;
 
     setSaving(true);
     try {
-      await updateProfile(auth.currentUser, {
-        displayName: name,
-        photoURL: user.avatar || null,
-      });
-
-      const updated = {
-        ...user,
-        name,
-        username,
-      };
-
-      await api.set(`users/${user.uid}`, updated);
+      const updated = await api.put<IUser>("/users/me", { name, username });
       setUser(updated);
 
       alert("Profil je sacuvan.");

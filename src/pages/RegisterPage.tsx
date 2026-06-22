@@ -1,11 +1,10 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { createUserWithEmailAndPassword, updateProfile } from "firebase/auth";
-import { auth } from "../services/firebase";
-import { api } from "../services/firebase_api";
+import { useAuthStore } from "../stores/authStore";
 
 const RegisterPage = () => {
   const navigate = useNavigate();
+  const { register } = useAuthStore();
 
   const [name, setName] = useState("");
   const [username, setUsername] = useState("");
@@ -20,22 +19,10 @@ const RegisterPage = () => {
     setLoading(true);
 
     try {
-      const result = await createUserWithEmailAndPassword(auth, email, password);
-
-      await updateProfile(result.user, { displayName: name });
-
-      await api.set(`users/${result.user.uid}`, {
-        uid: result.user.uid,
-        email,
-        name,
-        username: username || email.split("@")[0],
-        avatar: "",
-        createdAt: Date.now(),
-      });
-
+      await register(name, username, email, password);
       navigate("/prijava");
     } catch (error: any) {
-      setError(error?.code || error?.message || "Registracija nije uspela.");
+      setError(error?.message || "Registracija nije uspela.");
     } finally {
       setLoading(false);
     }

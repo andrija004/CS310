@@ -1,14 +1,10 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { signInWithEmailAndPassword } from "firebase/auth";
-import { auth } from "../services/firebase";
 import { useAuthStore } from "../stores/authStore";
-import { api } from "../services/firebase_api";
-import type { IUser } from "../types";
 
 const LoginPage = () => {
   const navigate = useNavigate();
-  const { setUser, setToken } = useAuthStore();
+  const { login } = useAuthStore();
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -21,24 +17,10 @@ const LoginPage = () => {
     setLoading(true);
 
     try {
-      const result = await signInWithEmailAndPassword(auth, email, password);
-      const token = await result.user.getIdToken();
-
-      const profile = await api.get<IUser>(`users/${result.user.uid}`);
-
-      const userData: IUser = {
-        uid: result.user.uid,
-        email: result.user.email ?? undefined,
-        name: profile?.name ?? result.user.displayName ?? undefined,
-        username: profile?.username ?? result.user.email?.split("@")[0],
-        avatar: profile?.avatar ?? result.user.photoURL ?? undefined,
-      };
-
-      setUser(userData);
-      setToken(token);
+      await login(email, password);
       navigate("/");
-    } catch {
-      setError("Neuspesna prijava. Proveri email i sifru.");
+    } catch (err: any) {
+      setError(err?.message || "Neuspesna prijava. Proveri email i sifru.");
     } finally {
       setLoading(false);
     }
