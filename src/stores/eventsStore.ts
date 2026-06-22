@@ -1,6 +1,6 @@
 import { create } from "zustand";
 import type { IFilmNightEvent } from "../types";
-import { api } from "../services/firebase_api";
+import { api } from "../services/api";
 
 interface EventsState {
   events: IFilmNightEvent[];
@@ -12,6 +12,8 @@ interface EventsState {
   createEvent: (event: Omit<IFilmNightEvent, "id" | "createdAt">) => Promise<string>;
   updateEvent: (id: string, changes: Partial<IFilmNightEvent>) => Promise<void>;
   deleteEvent: (id: string) => Promise<void>;
+  joinEvent: (id: string) => Promise<void>;
+  leaveEvent: (id: string) => Promise<void>;
 }
 
 export const useEventsStore = create<EventsState>((set, get) => ({
@@ -24,45 +26,48 @@ export const useEventsStore = create<EventsState>((set, get) => ({
   fetchEvents: async () => {
     set({ loading: true });
     try {
-      const events = await api.listWithIds<IFilmNightEvent>("events");
-      const sorted = events.sort((a, b) => b.createdAt - a.createdAt);
-      set({ events: sorted });
+      const events = await api.get<IFilmNightEvent[]>("/events");
+      set({ events });
     } finally {
       set({ loading: false });
     }
   },
 
-  fetchEventById: async (id: string) => {
+  fetchEventById: async (id) => {
     set({ loading: true });
     try {
-      const event = await api.get<IFilmNightEvent>(`events/${id}`);
-      set({ selectedEvent: event ? { ...event, id } : null });
+      const event = await api.get<IFilmNightEvent>(`/events/${id}`);
+      set({ selectedEvent: event });
     } finally {
       set({ loading: false });
     }
   },
 
   createEvent: async (eventData) => {
-    const payload = {
-      ...eventData,
-      participants: eventData.participants ?? [],
-      createdAt: Date.now(),
-    };
-    const id = await api.push("events", payload);
+    const { hostId, ...payload } = eventData;
+    void hostId; // server derives the host from the auth token
+    const event = await api.post<IFilmNightEvent>("/events", payload);
     await get().fetchEvents();
-    return id;
+    return event.id;
   },
 
   updateEvent: async (id, changes) => {
-    await api.update(`events/${id}`, {
-      ...changes,
-      updatedAt: Date.now(),
-    });
+    await api.put(`/events/${id}`, changes);
     await get().fetchEvents();
   },
 
   deleteEvent: async (id) => {
-    await api.remove(`events/${id}`);
+    await api.delete(`/events/${id}`);
     await get().fetchEvents();
+  },
+
+  joinEvent: async (id) => {
+    const event = await api.post<IFilmNightEvent>(`/events/${id}/join`);
+    set({ selectedEvent: event });
+  },
+
+  leaveEvent: async (id) => {
+    const event = await api.post<IFilmNightEvent>(`/events/${id}/leave`);
+    set({ selectedEvent: event });
   },
 }));
