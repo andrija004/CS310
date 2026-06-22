@@ -1,5 +1,7 @@
 const express = require("express");
-const authenticate = require("../middleware/auth");
+const { authenticate } = require("../middleware/auth");
+const validate = require("../middleware/validate");
+const { updateProfileSchema } = require("../validation/schemas");
 const User = require("../models/User");
 
 const router = express.Router();
@@ -10,7 +12,7 @@ router.get("/me", authenticate, async (req, res) => {
   res.json(user.toPublicJSON());
 });
 
-router.put("/me", authenticate, async (req, res) => {
+router.put("/me", authenticate, validate(updateProfileSchema), async (req, res) => {
   const { name, username, avatar } = req.body;
   const user = await User.findById(req.userId);
   if (!user) return res.status(404).json({ message: "Korisnik nije pronadjen." });

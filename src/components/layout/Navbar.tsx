@@ -42,6 +42,11 @@ const Navbar = () => {
               <NavLink to="/profil" className={({ isActive }) => (isActive ? "nav-link is-active" : "nav-link")}>
                 Profil
               </NavLink>
+              {user.role === "admin" && (
+                <NavLink to="/admin" className={({ isActive }) => (isActive ? "nav-link is-active" : "nav-link")}>
+                  Admin
+                </NavLink>
+              )}
               <span className="user-pill">{user.name || user.email || "Korisnik"}</span>
               <button className="ghost-btn" onClick={handleLogout}>
                 Odjava

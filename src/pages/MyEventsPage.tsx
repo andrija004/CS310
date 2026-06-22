@@ -5,11 +5,11 @@ import { useAuthStore } from "../stores/authStore";
 
 const MyEventsPage = () => {
   const { user } = useAuthStore();
-  const { events, fetchEvents, loading } = useEventsStore();
+  const { events, fetchAllEvents, loading } = useEventsStore();
 
   useEffect(() => {
-    void fetchEvents();
-  }, [fetchEvents]);
+    void fetchAllEvents();
+  }, [fetchAllEvents]);
 
   const myHostedEvents = useMemo(() => {
     if (!user) return [];

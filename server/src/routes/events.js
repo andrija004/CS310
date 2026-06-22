@@ -1,13 +1,40 @@
 const express = require("express");
-const authenticate = require("../middleware/auth");
+const { authenticate } = require("../middleware/auth");
+const validate = require("../middleware/validate");
+const { createEventSchema, updateEventSchema } = require("../validation/schemas");
 const Event = require("../models/Event");
 const User = require("../models/User");
 
+async function isAdmin(userId) {
+  const user = await User.findById(userId);
+  return user?.role === "admin";
+}
+
 const router = express.Router();
 
+const SORTABLE_FIELDS = ["createdAt", "eventDate", "title", "maxGuests"];
+
 router.get("/", async (req, res) => {
-  const events = await Event.find().sort({ createdAt: -1 });
-  res.json(events.map((event) => event.toPublicJSON()));
+  const page = Math.max(parseInt(req.query.page, 10) || 1, 1);
+  const limit = Math.min(Math.max(parseInt(req.query.limit, 10) || 12, 1), 100);
+  const sortField = SORTABLE_FIELDS.includes(req.query.sort) ? req.query.sort : "createdAt";
+  const sortOrder = req.query.order === "asc" ? 1 : -1;
+
+  const [events, total] = await Promise.all([
+    Event.find()
+      .sort({ [sortField]: sortOrder })
+      .skip((page - 1) * limit)
+      .limit(limit),
+    Event.countDocuments(),
+  ]);
+
+  res.json({
+    events: events.map((event) => event.toPublicJSON()),
+    total,
+    page,
+    limit,
+    totalPages: Math.max(Math.ceil(total / limit), 1),
+  });
 });
 
 router.get("/:id", async (req, res) => {
@@ -16,12 +43,8 @@ router.get("/:id", async (req, res) => {
   res.json(event.toPublicJSON());
 });
 
-router.post("/", authenticate, async (req, res) => {
+router.post("/", authenticate, validate(createEventSchema), async (req, res) => {
   const { title, description, movieTitle, genre, eventDate, eventTime, location, maxGuests, imageUrl } = req.body;
-
-  if (!title || !movieTitle || !eventDate || !eventTime || !location || !maxGuests) {
-    return res.status(400).json({ message: "Nedostaju obavezna polja dogadjaja." });
-  }
 
   const event = await Event.create({
     hostId: req.userId,
@@ -40,11 +63,11 @@ router.post("/", authenticate, async (req, res) => {
   res.status(201).json(event.toPublicJSON());
 });
 
-router.put("/:id", authenticate, async (req, res) => {
+router.put("/:id", authenticate, validate(updateEventSchema), async (req, res) => {
   const event = await Event.findById(req.params.id).catch(() => null);
   if (!event) return res.status(404).json({ message: "Dogadjaj nije pronadjen." });
-  if (event.hostId !== req.userId) {
-    return res.status(403).json({ message: "Samo organizator moze izmeniti dogadjaj." });
+  if (event.hostId !== req.userId && !(await isAdmin(req.userId))) {
+    return res.status(403).json({ message: "Samo organizator ili administrator moze izmeniti dogadjaj." });
   }
 
   const fields = ["title", "description", "movieTitle", "genre", "eventDate", "eventTime", "location", "maxGuests", "imageUrl"];
@@ -60,8 +83,8 @@ router.put("/:id", authenticate, async (req, res) => {
 router.delete("/:id", authenticate, async (req, res) => {
   const event = await Event.findById(req.params.id).catch(() => null);
   if (!event) return res.status(404).json({ message: "Dogadjaj nije pronadjen." });
-  if (event.hostId !== req.userId) {
-    return res.status(403).json({ message: "Samo organizator moze obrisati dogadjaj." });
+  if (event.hostId !== req.userId && !(await isAdmin(req.userId))) {
+    return res.status(403).json({ message: "Samo organizator ili administrator moze obrisati dogadjaj." });
   }
 
   await event.deleteOne();

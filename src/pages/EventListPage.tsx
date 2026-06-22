@@ -4,10 +4,10 @@ import UpcomingEvents from "../components/homepage/UpcomingEvents";
 import { useEventsStore } from "../stores/eventsStore";
 
 const EventListPage = () => {
-  const { fetchEvents } = useEventsStore();
+  const { fetchEvents, page, totalPages } = useEventsStore();
 
   useEffect(() => {
-    void fetchEvents();
+    void fetchEvents(1);
   }, [fetchEvents]);
 
   return (
@@ -20,6 +20,20 @@ const EventListPage = () => {
       </div>
 
       <UpcomingEvents />
+
+      {totalPages > 1 && (
+        <div className="action-row" style={{ justifyContent: "center", marginTop: 16 }}>
+          <button className="ghost-btn" disabled={page <= 1} onClick={() => fetchEvents(page - 1)}>
+            Prethodna
+          </button>
+          <span className="meta-line">
+            Strana {page} od {totalPages}
+          </span>
+          <button className="ghost-btn" disabled={page >= totalPages} onClick={() => fetchEvents(page + 1)}>
+            Sledeca
+          </button>
+        </div>
+      )}
     </section>
   );
 };

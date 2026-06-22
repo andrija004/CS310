@@ -1,4 +1,5 @@
 const jwt = require("jsonwebtoken");
+const User = require("../models/User");
 
 function authenticate(req, res, next) {
   const header = req.headers.authorization || "";
@@ -17,4 +18,13 @@ function authenticate(req, res, next) {
   }
 }
 
-module.exports = authenticate;
+async function requireAdmin(req, res, next) {
+  const user = await User.findById(req.userId);
+  if (!user || user.role !== "admin") {
+    return res.status(403).json({ message: "Pristup dozvoljen samo administratorima." });
+  }
+  req.userRole = user.role;
+  next();
+}
+
+module.exports = { authenticate, requireAdmin };

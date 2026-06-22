@@ -2,12 +2,23 @@ import { create } from "zustand";
 import type { IFilmNightEvent } from "../types";
 import { api } from "../services/api";
 
+interface EventsListResponse {
+  events: IFilmNightEvent[];
+  total: number;
+  page: number;
+  limit: number;
+  totalPages: number;
+}
+
 interface EventsState {
   events: IFilmNightEvent[];
   loading: boolean;
   selectedEvent: IFilmNightEvent | null;
+  page: number;
+  totalPages: number;
   setSelectedEvent: (event: IFilmNightEvent | null) => void;
-  fetchEvents: () => Promise<void>;
+  fetchEvents: (page?: number) => Promise<void>;
+  fetchAllEvents: () => Promise<void>;
   fetchEventById: (id: string) => Promise<void>;
   createEvent: (event: Omit<IFilmNightEvent, "id" | "createdAt">) => Promise<string>;
   updateEvent: (id: string, changes: Partial<IFilmNightEvent>) => Promise<void>;
@@ -20,14 +31,26 @@ export const useEventsStore = create<EventsState>((set, get) => ({
   events: [],
   loading: false,
   selectedEvent: null,
+  page: 1,
+  totalPages: 1,
 
   setSelectedEvent: (event) => set({ selectedEvent: event }),
 
-  fetchEvents: async () => {
+  fetchEvents: async (page = get().page) => {
     set({ loading: true });
     try {
-      const events = await api.get<IFilmNightEvent[]>("/events");
-      set({ events });
+      const result = await api.get<EventsListResponse>(`/events?page=${page}&limit=12`);
+      set({ events: result.events, page: result.page, totalPages: result.totalPages });
+    } finally {
+      set({ loading: false });
+    }
+  },
+
+  fetchAllEvents: async () => {
+    set({ loading: true });
+    try {
+      const result = await api.get<EventsListResponse>("/events?limit=1000");
+      set({ events: result.events });
     } finally {
       set({ loading: false });
     }

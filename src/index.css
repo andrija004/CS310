@@ -478,6 +478,21 @@ button:disabled {
   margin: 6px 0;
 }
 
+.admin-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.admin-table th,
+.admin-table td {
+  text-align: left;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--line);
+  vertical-align: middle;
+}
+.admin-table input {
+  margin: 2px 0;
+}
+
 .grid-2 {
   display: grid;
   gap: 14px;

@@ -5,11 +5,11 @@ import UpcomingEvents from "../components/homepage/UpcomingEvents";
 import { useEventsStore } from "../stores/eventsStore";
 
 const Homepage = () => {
-  const { events, fetchEvents } = useEventsStore();
+  const { events, fetchAllEvents } = useEventsStore();
 
   useEffect(() => {
-    void fetchEvents();
-  }, [fetchEvents]);
+    void fetchAllEvents();
+  }, [fetchAllEvents]);
 
   const stats = useMemo(() => {
     const totalEvents = events.length;

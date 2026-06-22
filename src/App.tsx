@@ -4,6 +4,7 @@ import { BrowserRouter, Route, Routes } from "react-router-dom";
 import Layout from "./components/layout/Layout";
 import ProtectedRoute from "./components/ProtectedRoute";
 import PublicRoute from "./components/PublicRoute";
+import AdminRoute from "./components/AdminRoute";
 
 import Homepage from "./pages/Homepage";
 import EventListPage from "./pages/EventListPage";
@@ -15,6 +16,7 @@ import LoginPage from "./pages/LoginPage";
 import RegisterPage from "./pages/RegisterPage";
 import PasswordResetPage from "./pages/PasswordResetPage";
 import ResetPasswordPage from "./pages/ResetPasswordPage";
+import AdminPage from "./pages/AdminPage";
 
 import { useAuthStore } from "./stores/authStore";
 
@@ -44,6 +46,10 @@ const App = () => {
             <Route path="kreiraj-vecer" element={<CreateEventPage />} />
             <Route path="moje-veceri" element={<MyEventsPage />} />
             <Route path="profil" element={<UserProfilePage />} />
+          </Route>
+
+          <Route element={<AdminRoute />}>
+            <Route path="admin" element={<AdminPage />} />
           </Route>
         </Route>
       </Routes>

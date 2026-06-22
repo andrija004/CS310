@@ -4,6 +4,7 @@ export interface IUser {
   name?: string;
   username?: string;
   avatar?: string;
+  role?: "user" | "admin";
   createdAt?: number;
 }
 
